@@ -1,0 +1,90 @@
+# SIA-KRS - Tugas Besar SBD Kelompok 6
+#   docker compose up -d                              -> MySQL + backend + web (http://localhost:8080)
+#   docker compose --profile seed run --rm generator  -> isi data (>= 1 juta baris KRS)
+name: sia-krs
+
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      APP_DB_USER: ${APP_DB_USER}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+      BACKUP_DB_PASSWORD: ${BACKUP_DB_PASSWORD}
+      DEMO_DB_PASSWORD: ${DEMO_DB_PASSWORD}
+      TZ: Asia/Jakarta
+    volumes:
+      - db-data:/var/lib/mysql
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+      - ./db/conf/my.cnf:/etc/mysql/conf.d/sia.cnf:ro
+      - ./backup:/backup                       # skrip backup + folder hasil backup
+      - ./security:/security:ro
+    ports:
+      - "127.0.0.1:3306:3306"                  # hanya bisa diakses dari komputer sendiri
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: sia
+      APP_DB_USER: ${APP_DB_USER}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+      DB_POOL_SIZE: ${DB_POOL_SIZE:-10}
+      JWT_SECRET: ${JWT_SECRET}
+      DATA_ENC_KEY: ${DATA_ENC_KEY}
+      BIDX_KEY: ${BIDX_KEY}
+      SEMESTER_PENDAFTARAN: ${SEMESTER_PENDAFTARAN:-2026/2027 Genap}
+      SEMESTER_BERJALAN: ${SEMESTER_BERJALAN:-2026/2027 Ganjil}
+      REPORT_CACHE_SECONDS: ${REPORT_CACHE_SECONDS:-0}
+      SEARCH_DEFERRED_JOIN: ${SEARCH_DEFERRED_JOIN:-true}
+      ENABLE_VULN_DEMO: ${ENABLE_VULN_DEMO:-false}
+      UV_THREADPOOL_SIZE: ${UV_THREADPOOL_SIZE:-4}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
+    deploy:
+      resources:
+        limits:
+          cpus: "${BACKEND_CPUS:-2}"
+
+  web:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+      - ./web/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+
+  generator:
+    build: ./generator
+    profiles: ["seed"]
+    working_dir: /app
+    volumes:
+      - ./:/app
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      DATA_ENC_KEY: ${DATA_ENC_KEY}
+      BIDX_KEY: ${BIDX_KEY}
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["python", "generator/generate_data.py"]
+
+volumes:
+  db-data:

@@ -1,0 +1,8 @@
+.env
+node_modules/
+backup/storage/
+jmeter/results/
+generator/output/*.tsv
+__pycache__/
+*.log
+backup/media2/
