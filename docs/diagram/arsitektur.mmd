@@ -1,0 +1,27 @@
+flowchart LR
+  subgraph Klien
+    U1[Mahasiswa]:::u
+    U2[Dosen]:::u
+    U3[Admin / BAA]:::u
+    U4[Pimpinan]:::u
+    J[Apache JMeter<br/>load & stress test]:::t
+  end
+  subgraph Docker["docker compose"]
+    W["web (nginx)<br/>:8080<br/>frontend HTML+JS"]
+    B["backend (Node.js Express)<br/>:3000<br/>JWT, validasi, transaksi,<br/>AES-256-GCM, pool koneksi"]
+    D[("db (MySQL 8.0)<br/>InnoDB, binlog ROW<br/>RBAC, view, trigger audit")]
+    G["generator (Python+Faker)<br/>profil seed"]
+  end
+  subgraph Backup["Backup 3-2-1"]
+    M1[/"media 1: backup/storage<br/>full harian + binlog 15 menit"/]
+    M2[/"media 2: disk eksternal/NAS"/]
+    O[/"offsite: cloud (rclone)"/]
+  end
+  U1 & U2 & U3 & U4 -->|HTTP| W
+  J -->|HTTP| W
+  W -->|/api proxy| B
+  B -->|"akun app_sia (least privilege)<br/>prepared statement, TLS"| D
+  G -->|"LOAD DATA (root, sekali)"| D
+  D -->|mysqldump + binlog| M1 --> M2 --> O
+  classDef u fill:#f9e3e4,stroke:#b4232a
+  classDef t fill:#e3f3ea,stroke:#1f7a4d

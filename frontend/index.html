@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SIA-KRS</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Halaman login -->
+  <section id="login-view" class="login-wrap" hidden>
+    <form id="login-form" class="login-card" autocomplete="off">
+      <div class="brand"><span class="logo">S</span><div><b>SIA-KRS</b><small>Sistem Informasi Akademik</small></div></div>
+      <label>Username <input name="username" required maxlength="30" placeholder="NIM / NIDN / admin"></label>
+      <label>Password <input name="password" type="password" required maxlength="72"></label>
+      <button class="btn primary" type="submit">Masuk</button>
+      <p id="login-error" class="error" role="alert"></p>
+      <details class="hint"><summary>Akun demo</summary>
+        <ul>
+          <li>admin / Admin#2026</li>
+          <li>dekan / Pimpinan#2026</li>
+          <li>Mahasiswa: NIM / tanggal lahir (ddmmyyyy)</li>
+          <li>Dosen: NIDN / Dosen@&lt;4 digit akhir NIDN&gt;</li>
+        </ul>
+      </details>
+    </form>
+  </section>
+
+  <!-- Aplikasi -->
+  <div id="app-view" class="shell" hidden>
+    <aside class="sidebar">
+      <div class="brand"><span class="logo">S</span><div><b>SIA-KRS</b><small id="role-label"></small></div></div>
+      <nav id="nav"></nav>
+    </aside>
+    <div class="main">
+      <header class="topbar">
+        <h1 id="page-title"></h1>
+        <div class="user"><span id="user-name"></span><button id="logout" class="btn ghost">Keluar</button></div>
+      </header>
+      <main id="content"></main>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+  <dialog id="modal"><form method="dialog" id="modal-form"></form></dialog>
+  <script src="app.js"></script>
+</body>
+</html>

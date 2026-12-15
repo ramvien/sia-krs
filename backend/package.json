@@ -1,0 +1,19 @@
+{
+  "name": "sia-krs-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Backend SIA-KRS (Express + MySQL) - Tugas Besar SBD Kelompok 6",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --env-file=../.env --watch src/server.js"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "bcrypt": "^5.1.1",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "mysql2": "^3.12.0"
+  }
+}
