@@ -1,0 +1,73 @@
+Waktu generate: 2026-12-14 05:55:02  seed=20261210  bcrypt_cost=10
+
+Waktu proses per tahap (detik):
+  simulasi studi                    8.6
+  pembentukan kelas & krs           2.4
+  hash password (bcrypt)          171.2
+  tulis file TSV                    8.4
+  create schema                     1.6
+  LOAD DATA dosen                   0.0
+  LOAD DATA mata_kuliah             0.0
+  LOAD DATA mahasiswa               1.6
+  LOAD DATA kelas                   1.1
+  LOAD DATA krs                    31.0
+  LOAD DATA pembayaran              3.7
+  LOAD DATA app_user                0.9
+  view, function, trigger           0.5
+  TOTAL                           232.9
+
+SELECT COUNT(*) tiap tabel:
+  mahasiswa          22,800
+  dosen                 250
+  mata_kuliah           300
+  kelas              28,053
+  krs             1,015,901
+  pembayaran        159,806
+  app_user           23,078
+  audit_log               0
+
+Ukuran tabel (information_schema.TABLES):
+  tabel         table_rows   data_MB  index_MB  total_MB
+  krs            1,011,027     57.58    118.28    175.86
+  pembayaran       159,080     12.52     13.03     25.55
+  mahasiswa         22,047      6.52      8.58     15.09
+  kelas             28,012      2.52      6.55      9.06
+  app_user          22,940      3.52      3.31      6.83
+  dosen                250      0.08      0.03      0.11
+  mata_kuliah          300      0.06      0.03      0.09
+  audit_log              0      0.02      0.02      0.03
+
+Cek integritas (harus 0 semua):
+  krs yatim (nim)              0
+  krs yatim (kelas)            0
+  kelas terisi != jumlah krs   0
+  kelas terisi > kuota         0
+
+Distribusi nilai_huruf pada krs:
+  (null)     135,803
+  A          176,426
+  AB         233,968
+  B          245,261
+  C          150,174
+  D           63,374
+  E           10,895
+
+Jumlah KRS per semester:
+  2018/2019 Ganjil       9,911
+  2018/2019 Genap       10,872
+  2019/2020 Ganjil      23,518
+  2019/2020 Genap       23,949
+  2020/2021 Ganjil      38,516
+  2020/2021 Genap       39,103
+  2021/2022 Ganjil      54,438
+  2021/2022 Genap       56,241
+  2022/2023 Ganjil      67,527
+  2022/2023 Genap       68,201
+  2023/2024 Ganjil      76,566
+  2023/2024 Genap       76,509
+  2024/2025 Ganjil      84,466
+  2024/2025 Genap       83,492
+  2025/2026 Ganjil      88,536
+  2025/2026 Genap       88,811
+  2026/2027 Ganjil      92,260
+  2026/2027 Genap       32,985
