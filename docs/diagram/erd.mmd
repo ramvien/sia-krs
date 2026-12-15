@@ -1,0 +1,89 @@
+erDiagram
+  MAHASISWA ||--o{ KRS : "mengambil"
+  KELAS ||--o{ KRS : "berisi"
+  MATA_KULIAH ||--o{ KELAS : "dibuka sebagai"
+  DOSEN ||--o{ KELAS : "mengampu"
+  DOSEN |o--o{ MATA_KULIAH : "koordinator"
+  MAHASISWA ||--o{ PEMBAYARAN : "membayar UKT"
+  MAHASISWA |o--o| APP_USER : "akun login"
+  DOSEN |o--o| APP_USER : "akun login"
+
+  MAHASISWA {
+    char10 nim PK
+    varchar nama
+    varchar email UK
+    varchar kota_asal
+    date tanggal_lahir
+    varchar prodi "CHECK 5 prodi"
+    smallint angkatan
+    decimal ipk "NULL, 0-4"
+    varchar status "AKTIF CUTI LULUS DO"
+    varbinary nik_enc "AES-256-GCM"
+    binary nik_bidx UK "HMAC"
+    varbinary no_hp_enc "AES-256-GCM"
+  }
+  DOSEN {
+    int id_dosen PK
+    char10 nidn UK
+    varchar nama
+    varchar email UK
+    varchar prodi
+    varchar jabatan
+    varbinary no_hp_enc
+  }
+  MATA_KULIAH {
+    varchar kode_mk PK
+    varchar nama_mk
+    tinyint sks "1-6"
+    tinyint semester "1-8"
+    varchar prodi
+    int id_koordinator FK
+  }
+  KELAS {
+    int id_kelas PK
+    varchar kode_mk FK
+    varchar semester "UK kode_mk+semester+nama"
+    varchar nama_kelas
+    int id_dosen FK
+    varchar hari
+    time jam_mulai
+    varchar ruang
+    smallint kuota
+    smallint terisi "0..kuota"
+  }
+  KRS {
+    int id_krs PK
+    char10 nim FK
+    int id_kelas FK "UK nim+id_kelas"
+    varchar status
+    decimal nilai_angka "0-100"
+    varchar nilai_huruf
+    datetime tanggal_ambil
+  }
+  PEMBAYARAN {
+    int id_pembayaran PK
+    char10 nim FK "UK nim+semester"
+    varchar semester
+    decimal nominal
+    varchar status "LUNAS BELUM"
+    varchar metode
+    datetime tanggal_bayar
+  }
+  APP_USER {
+    int id_user PK
+    varchar username UK
+    char60 password_hash "bcrypt"
+    varchar role
+    char10 nim FK
+    int id_dosen FK
+  }
+  AUDIT_LOG {
+    bigint id_log PK
+    datetime waktu
+    varchar db_user
+    varchar app_user
+    varchar tabel
+    varchar aksi
+    json data_lama
+    json data_baru
+  }
