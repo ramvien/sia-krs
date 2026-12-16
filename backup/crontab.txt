@@ -1,0 +1,33 @@
+# =====================================================================
+#  Jadwal backup otomatis SIA-KRS   (pasang dengan:  crontab -e  di host)
+#  Asumsi: repo ada di /opt/sia-krs, Docker Compose sudah jalan.
+#  Semua skrip dijalankan DI DALAM container db agar mysqldump/mysqlbinlog
+#  versinya sama dengan server. Output log ditambahkan ke backup/storage/cron.log
+# =====================================================================
+SHELL=/bin/bash
+PATH=/usr/local/bin:/usr/bin:/bin
+CRON_TZ=Asia/Jakarta
+
+# 1) FULL backup harian pukul 01:00 (beban paling rendah), sekaligus rotasi
+#    (full > 14 hari dihapus dari media 1, > 35 hari dari media 2)
+0 1 * * *    cd /opt/sia-krs && docker compose exec -T db bash /backup/scripts/backup_full.sh        >> backup/storage/cron.log 2>&1
+
+# 2) INCREMENTAL (binary log) setiap 15 menit  -> RPO maksimum ~15 menit
+*/15 * * * * cd /opt/sia-krs && docker compose exec -T db bash /backup/scripts/backup_incremental.sh >> backup/storage/cron.log 2>&1
+
+# 3) Verifikasi restore mingguan, Minggu 03:00 (restore ke DB sementara + cocokkan jumlah baris)
+0 3 * * 0    cd /opt/sia-krs && docker compose exec -T db bash /backup/scripts/verify_backup.sh      >> backup/storage/cron.log 2>&1
+
+# 4) (opsional) salinan offsite: set OFFSITE_CMD di .env, contoh
+#    OFFSITE_CMD="rclone copy {} gdrive:sia-backup"   -> dipanggil otomatis oleh skrip full & incremental
+
+# ---------------------------------------------------------------------
+#  Windows (Docker Desktop) — pakai Task Scheduler:
+#   schtasks /Create /SC DAILY /ST 01:00 /TN "SIA Full Backup" ^
+#     /TR "cmd /c cd /d C:\sia-krs && docker compose exec -T db bash /backup/scripts/backup_full.sh >> backup\storage\cron.log 2>&1"
+#   schtasks /Create /SC MINUTE /MO 15 /TN "SIA Binlog Backup" ^
+#     /TR "cmd /c cd /d C:\sia-krs && docker compose exec -T db bash /backup/scripts/backup_incremental.sh >> backup\storage\cron.log 2>&1"
+#   schtasks /Create /SC WEEKLY /D SUN /ST 03:00 /TN "SIA Verify Backup" ^
+#     /TR "cmd /c cd /d C:\sia-krs && docker compose exec -T db bash /backup/scripts/verify_backup.sh >> backup\storage\cron.log 2>&1"
+#  Bukti: screenshot Task Scheduler / `crontab -l` + isi backup/storage/backup_log.csv
+# ---------------------------------------------------------------------

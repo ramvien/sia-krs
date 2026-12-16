@@ -1,0 +1,70 @@
+[2026-12-16 17:14:17] ===== LANGKAH 1: kondisi awal =====
+--- Kondisi awal
+    +------------+-----------------+--------------+--------------+
+    | jumlah_krs | id_krs_terakhir | total_terisi | jumlah_audit |
+    +------------+-----------------+--------------+--------------+
+    |    1016201 |         1016201 |      1004519 |          350 |
+    +------------+-----------------+--------------+--------------+
+    +-----------+------------+
+    | Table     | Checksum   |
+    +-----------+------------+
+    | sia.krs   | 3603429753 |
+    | sia.kelas | 1698796763 |
+    +-----------+------------+
+[2026-12-16 17:14:19] ===== LANGKAH 2: full backup =====
+[2026-12-16 17:14:20] Mulai full backup -> /backup/storage/full/sia_full_20261216_171420.sql.gz
+[2026-12-16 17:14:29] Selesai: 21M dalam 7.336s | MASTER_LOG_FILE='mysql-bin.000008', MASTER_LOG_POS=157;
+[2026-12-16 17:14:29] Full backup: sia_full_20261216_171420.sql.gz | posisi binlog saat backup: mysql-bin.000008:157
+[2026-12-16 17:14:29] ===== LANGKAH 3: aktivitas SETELAH backup (harus ikut terpulihkan) =====
+--- Kondisi TERAKHIR sebelum bencana (target pemulihan)
+    +------------+-----------------+--------------+--------------+
+    | jumlah_krs | id_krs_terakhir | total_terisi | jumlah_audit |
+    +------------+-----------------+--------------+--------------+
+    |    1016501 |         1016501 |      1004819 |          700 |
+    +------------+-----------------+--------------+--------------+
+    +-----------+------------+
+    | Table     | Checksum   |
+    +-----------+------------+
+    | sia.krs   | 1131807164 |
+    | sia.kelas | 3066611569 |
+    +-----------+------------+
+[2026-12-16 17:14:35] ===== LANGKAH 4: BENCANA =====
+[2026-12-16 17:14:35] DROP TABLE krs dijalankan pada 2026-12-16 17:14:35
+    ERROR 1146 (42S02) at line 1: Table 'sia.krs' doesn't exist
+[2026-12-16 17:14:35] ===== LANGKAH 5: amankan binlog (backup perubahan) =====
+[2026-12-16 17:14:36] Incremental selesai: 4 file binlog baru disalin dalam 1s (binlog aktif: mysql-bin.000009)
+[2026-12-16 17:14:36] ===== LANGKAH 6: PEMULIHAN (point-in-time) =====
+[2026-12-16 17:14:36] Event DROP TABLE ditemukan di mysql-bin.000008 posisi 122620 -> replay berhenti tepat sebelum posisi ini
+[2026-12-16 17:14:36] Restore full backup sia_full_20261216_171420.sql.gz ...
+--- Setelah restore full backup saja (transaksi setelah backup BELUM ada)
+    +------------+-----------------+--------------+--------------+
+    | jumlah_krs | id_krs_terakhir | total_terisi | jumlah_audit |
+    +------------+-----------------+--------------+--------------+
+    |    1016201 |         1016201 |      1004519 |          350 |
+    +------------+-----------------+--------------+--------------+
+    +-----------+------------+
+    | Table     | Checksum   |
+    +-----------+------------+
+    | sia.krs   | 3603429753 |
+    | sia.kelas | 1698796763 |
+    +-----------+------------+
+[2026-12-16 17:15:47] Replay binlog: mysql-bin.000008:157  s/d  mysql-bin.000008:122620
+[2026-12-16 17:15:47] ===== LANGKAH 7: VERIFIKASI =====
+--- Setelah PITR
+    +------------+-----------------+--------------+--------------+
+    | jumlah_krs | id_krs_terakhir | total_terisi | jumlah_audit |
+    +------------+-----------------+--------------+--------------+
+    |    1016501 |         1016501 |      1004819 |          700 |
+    +------------+-----------------+--------------+--------------+
+    +-----------+------------+
+    | Table     | Checksum   |
+    +-----------+------------+
+    | sia.krs   | 1131807164 |
+    | sia.kelas | 3066611569 |
+    +-----------+------------+
+
+    target (sebelum bencana) : jumlah_krs|total_terisi = 1016501|1004819  checksum = 1131807164 3066611569 
+    hasil pemulihan          : jumlah_krs|total_terisi = 1016501|1004819  checksum = 1131807164 3066611569 
+[2026-12-16 17:15:50] BERHASIL: data kembali tepat ke kondisi sesaat sebelum DROP (RPO = 0 transaksi hilang)
+[2026-12-16 17:15:50] Waktu restore full: 69s | RTO total (restore + replay): 71s
+[2026-12-16 17:15:50] Bukti lengkap: /backup/storage/pitr_20261216_171417.log

@@ -5,7 +5,8 @@ name: sia-krs
 
 services:
   db:
-    image: mysql:8.0
+    build: ./db
+    image: sia-krs-db
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
@@ -17,7 +18,7 @@ services:
     volumes:
       - db-data:/var/lib/mysql
       - ./db/init:/docker-entrypoint-initdb.d:ro
-      - ./db/conf/my.cnf:/etc/mysql/conf.d/sia.cnf:ro
+      
       - ./backup:/backup                       # skrip backup + folder hasil backup
       - ./security:/security:ro
     ports:
