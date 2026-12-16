@@ -1,0 +1,143 @@
+=== UJI RBAC SIA-KRS  2026-12-16 19:42:00 ===
+
+--- Persiapan: akun MySQL untuk satu dosen (row-level via view v_krs_dosen)
+    dibuat: dsn_0480538883 (role r_dosen)
+
+=== 1. r_operator (staf BAA): op_jeksen ===
+PASS [IZIN ] op_jeksen      baca data mahasiswa
+       SQL   : SELECT COUNT(*) FROM mahasiswa 
+       hasil : 22800 
+PASS [IZIN ] op_jeksen      ubah mata kuliah (lalu dibatalkan)
+       SQL   : START TRANSACTION; UPDATE mata_kuliah SET sks=sks WHERE kode_mk='MK001'; ROLLBACK 
+       hasil :  
+PASS [TOLAK] op_jeksen      hapus mahasiswa (tidak diberi DELETE)
+       SQL   : DELETE FROM mahasiswa WHERE nim='0000000000' 
+       hasil : ERROR 1142 (42000) at line 1: DELETE command denied to user 'op_jeksen'@'127.0.0.1' for table 'mahasiswa' 
+PASS [IZIN ] op_jeksen      ubah kolom status pembayaran (izin tingkat kolom)
+       SQL   : START TRANSACTION; UPDATE pembayaran SET status=status WHERE id_pembayaran=1; ROLLBACK 
+       hasil :  
+PASS [TOLAK] op_jeksen      ubah kolom nominal pembayaran (kolom tidak diizinkan)
+       SQL   : UPDATE pembayaran SET nominal=1 WHERE id_pembayaran=1 
+       hasil : ERROR 1143 (42000) at line 1: UPDATE command denied to user 'op_jeksen'@'127.0.0.1' for column 'nominal' in table 'pembayaran' 
+PASS [TOLAK] op_jeksen      ubah nilai KRS (hanya SELECT)
+       SQL   : UPDATE krs SET nilai_angka=100 WHERE id_krs=1 
+       hasil : ERROR 1142 (42000) at line 1: UPDATE command denied to user 'op_jeksen'@'127.0.0.1' for table 'krs' 
+PASS [TOLAK] op_jeksen      baca audit_log
+       SQL   : SELECT COUNT(*) FROM audit_log 
+       hasil : ERROR 1142 (42000) at line 1: SELECT command denied to user 'op_jeksen'@'127.0.0.1' for table 'audit_log' 
+
+=== 2. r_dosen: dsn_0480538883 ===
+PASS [IZIN ] dsn_0480538883 baca KRS kelas sendiri via view v_krs_dosen
+       SQL   : SELECT COUNT(*) AS baris_terlihat FROM v_krs_dosen 
+       hasil : 16392 
+       pembanding: total krs di tabel = 1016501
+PASS [IZIN ] dsn_0480538883 baca kolom nim,nama mahasiswa
+       SQL   : SELECT nim, nama FROM mahasiswa LIMIT 1 
+       hasil : 1103181585	Abyasa Ardianto 
+PASS [TOLAK] dsn_0480538883 baca kolom NIK terenkripsi (kolom tidak diizinkan)
+       SQL   : SELECT nik_enc FROM mahasiswa LIMIT 1 
+       hasil : ERROR 1143 (42000) at line 1: SELECT command denied to user 'dsn_0480538883'@'127.0.0.1' for column 'nik_enc' in table 'mahasiswa' 
+PASS [TOLAK] dsn_0480538883 baca tabel krs langsung
+       SQL   : SELECT COUNT(*) FROM krs 
+       hasil : ERROR 1142 (42000) at line 1: SELECT command denied to user 'dsn_0480538883'@'127.0.0.1' for table 'krs' 
+PASS [TOLAK] dsn_0480538883 ubah nilai langsung di tabel krs
+       SQL   : UPDATE krs SET nilai_angka=100 WHERE id_krs=1 
+       hasil : ERROR 1142 (42000) at line 1: UPDATE command denied to user 'dsn_0480538883'@'127.0.0.1' for table 'krs' 
+
+=== 3. r_pimpinan: kaprodi_arvin & dekan_treas ===
+PASS [IZIN ] kaprodi_arvin  lihat ringkasan v_rekap_nilai_prodi
+       SQL   : SELECT COUNT(*) FROM v_rekap_nilai_prodi 
+       hasil : 85 
+PASS [IZIN ] kaprodi_arvin  lihat v_mahasiswa_publik
+       SQL   : SELECT * FROM v_mahasiswa_publik LIMIT 1 
+       hasil : 1103180001	Okta Saputra	Informatika	2018	LULUS 
+PASS [TOLAK] kaprodi_arvin  lihat tabel mahasiswa (ada data sensitif)
+       SQL   : SELECT * FROM mahasiswa LIMIT 1 
+       hasil : ERROR 1142 (42000) at line 1: SELECT command denied to user 'kaprodi_arvin'@'127.0.0.1' for table 'mahasiswa' 
+PASS [TOLAK] kaprodi_arvin  lihat data KRS individu
+       SQL   : SELECT * FROM krs LIMIT 1 
+       hasil : ERROR 1142 (42000) at line 1: SELECT command denied to user 'kaprodi_arvin'@'127.0.0.1' for table 'krs' 
+PASS [TOLAK] kaprodi_arvin  meneruskan hak ke orang lain (tanpa GRANT OPTION)
+       SQL   : GRANT SELECT ON sia.v_rekap_nilai_prodi TO 'auditor_spi'@'%' 
+       hasil : ERROR 1142 (42000) at line 1: GRANT command denied to user 'kaprodi_arvin'@'127.0.0.1' for table 'v_rekap_nilai_prodi' 
+PASS [IZIN ] dekan_treas    WITH GRANT OPTION: dekan meneruskan hak lihat rekap ke auditor
+       SQL   : GRANT SELECT ON sia.v_rekap_nilai_prodi TO 'auditor_spi'@'%' 
+       hasil :  
+PASS [IZIN ] auditor_spi    auditor kini bisa melihat rekap (hasil pelimpahan dekan)
+       SQL   : SELECT COUNT(*) FROM v_rekap_nilai_prodi 
+       hasil : 85 
+       (root mencabut kembali hak auditor atas v_rekap_nilai_prodi)
+
+=== 4. r_auditor: auditor_spi ===
+PASS [IZIN ] auditor_spi    baca audit_log
+       SQL   : SELECT COUNT(*) FROM audit_log 
+       hasil : 700 
+PASS [TOLAK] auditor_spi    hapus jejak audit
+       SQL   : DELETE FROM audit_log WHERE id_log=1 
+       hasil : ERROR 1142 (42000) at line 1: DELETE command denied to user 'auditor_spi'@'127.0.0.1' for table 'audit_log' 
+
+=== 5. r_admin_db: dba_ari (WITH ADMIN OPTION) ===
+PASS [IZIN ] dba_ari        DBA membuat tabel uji di skema sia
+       SQL   : CREATE TABLE sia.tmp_uji_dba (x INT); DROP TABLE sia.tmp_uji_dba 
+       hasil :  
+PASS [IZIN ] dba_ari        DBA memberikan role r_auditor (ADMIN OPTION)
+       SQL   : GRANT r_auditor TO 'op_jeksen'@'%' 
+       hasil :  
+       (role r_auditor dicabut kembali dari op_jeksen)
+
+=== 6. Akun aplikasi app_sia (least privilege) ===
+PASS [IZIN ] app_sia        SELECT tabel besar krs
+       SQL   : SELECT COUNT(*) FROM krs WHERE id_krs < 1000 
+       hasil : 999 
+PASS [IZIN ] app_sia        UPDATE kelas.terisi (kolom diizinkan)
+       SQL   : START TRANSACTION; UPDATE kelas SET terisi=terisi WHERE id_kelas=1; ROLLBACK 
+       hasil :  
+PASS [TOLAK] app_sia        UPDATE kelas.kuota (kolom tidak diizinkan)
+       SQL   : UPDATE kelas SET kuota=999 WHERE id_kelas=1 
+       hasil : ERROR 1143 (42000) at line 1: UPDATE command denied to user 'app_sia'@'127.0.0.1' for column 'kuota' in table 'kelas' 
+PASS [TOLAK] app_sia        DROP TABLE krs
+       SQL   : DROP TABLE krs 
+       hasil : ERROR 1142 (42000) at line 1: DROP command denied to user 'app_sia'@'127.0.0.1' for table 'krs' 
+PASS [TOLAK] app_sia        CREATE TABLE
+       SQL   : CREATE TABLE x (a INT) 
+       hasil : ERROR 1142 (42000) at line 1: CREATE command denied to user 'app_sia'@'127.0.0.1' for table 'x' 
+PASS [TOLAK] app_sia        menulis audit_log langsung
+       SQL   : INSERT INTO audit_log (db_user,tabel,aksi,pk) VALUES ('x','x','INSERT','1') 
+       hasil : ERROR 1142 (42000) at line 1: INSERT command denied to user 'app_sia'@'127.0.0.1' for table 'audit_log' 
+PASS [TOLAK] app_sia        menghapus audit_log
+       SQL   : DELETE FROM audit_log 
+       hasil : ERROR 1142 (42000) at line 1: DELETE command denied to user 'app_sia'@'127.0.0.1' for table 'audit_log' 
+PASS [TOLAK] app_sia        UPDATE pembayaran (hanya SELECT)
+       SQL   : UPDATE pembayaran SET status='LUNAS' WHERE id_pembayaran=1 
+       hasil : ERROR 1142 (42000) at line 1: UPDATE command denied to user 'app_sia'@'127.0.0.1' for table 'pembayaran' 
+PASS [TOLAK] app_sia        membaca tabel sistem mysql.user
+       SQL   : SELECT user, authentication_string FROM mysql.user 
+       hasil : ERROR 1142 (42000) at line 1: SELECT command denied to user 'app_sia'@'127.0.0.1' for table 'user' 
+
+=== 7. Skenario REVOKE: semester selesai, operator tidak boleh lagi mengubah status pembayaran ===
+PASS [IZIN ] op_jeksen      SEBELUM revoke: ubah status pembayaran
+       SQL   : START TRANSACTION; UPDATE pembayaran SET status=status WHERE id_pembayaran=1; ROLLBACK 
+       hasil :  
+       root: REVOKE UPDATE (status, metode, tanggal_bayar) ON sia.pembayaran FROM r_operator
+PASS [TOLAK] op_jeksen      SESUDAH revoke: ubah status pembayaran
+       SQL   : UPDATE pembayaran SET status=status WHERE id_pembayaran=1 
+       hasil : ERROR 1142 (42000) at line 1: UPDATE command denied to user 'op_jeksen'@'127.0.0.1' for table 'pembayaran' 
+       (hak dikembalikan agar skrip bisa diulang)
+
+=== 8. Data sensitif tersimpan terenkripsi (dilihat oleh root) ===
++------------+---------------+------------------------------------------+--------------+--------------------------------+
+| nim        | nama          | nik_enc_hex                              | panjang_byte | no_hp_enc_hex                  |
++------------+---------------+------------------------------------------+--------------+--------------------------------+
+| 1103180001 | Okta Saputra  | E1A4D7257FFE001557816133EA45B1F5AE128537 |           44 | B2C30D94BFDBAAA92DCA52161E1BE3 |
+| 1103180002 | Maya Kusuma   | BB2B0104718B94DC4E9F6D27AAAD073B8EB03040 |           44 | 031DA358D030052967DD4FAA96E6E8 |
+| 1103180003 | Nanda Lestari | A727BF25A98525B354CCA226CEC07F214302CB66 |           44 | 9EC6C99183238172FE68A0ED440571 |
++------------+---------------+------------------------------------------+--------------+--------------------------------+
++----------+-------+-------------------------------+
+| username | role  | awal_hash_bcrypt              |
++----------+-------+-------------------------------+
+| admin    | admin | $2b$10$qe9gfNh8w/2yMiaq3nxZ.O |
+| baa01    | admin | $2b$10$p/wKP.QJMfBw2cn8TKplMe |
++----------+-------+-------------------------------+
+
+=== RINGKASAN: 34 PASS, 0 FAIL ===
+Bukti tersimpan di /backup/storage/bukti_rbac_20261216_194200.txt
